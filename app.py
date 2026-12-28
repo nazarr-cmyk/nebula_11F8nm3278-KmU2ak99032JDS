@@ -81,6 +81,23 @@ def game(a):
     out["tags"] = [tagnames[t] for t in info.get(a, {}).get("tags", []) if t in tagnames][:10]
     return out
 
+def library():
+    """Игры на аккаунте."""
+    r = get("https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/", key=cfg["key"],
+            steamid=cfg["steamid"], include_appinfo=1, include_played_free_games=1)
+    return r["response"].get("games", [])
+
+def charts():
+    """Самые популярные игры по онлайну."""
+    return get("https://api.steampowered.com/ISteamChartsService/GetGamesByConcurrentPlayers/v1/")["response"]["ranks"]
+
+def store(q):
+    """Поиск по магазину, а без запроса витрина."""
+    st = "https://store.steampowered.com/api/"
+    if q:
+        return get(st + "storesearch/", term=q, l="russian", cc="de")
+    return get(st + "featuredcategories/", l="russian", cc="de")
+
 def worker():
     while True:
         a = jobs.get()
@@ -194,7 +211,7 @@ class H(BaseHTTPRequestHandler):
                 self.send({}, 404)
         except Exception as e:
             print(e)
-            self.send({"error": "Steam не ответил. Проверь ключ и интернет."}, 502)
+            self.send({"error": f"Steam не ответил ({e}). Проверь ключ и интернет."}, 502)
 
     def do_POST(self):
         # свой заголовок не даёт чужим сайтам менять настройки
