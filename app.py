@@ -27,7 +27,7 @@ def update():
     _, assets = updater.latest()
     exe = Path(tempfile.mkdtemp()) / "NebulaSetup.exe"
     updater.download(assets["NebulaSetup.exe"], exe)
-    subprocess.Popen([str(exe), "--update"])
+    subprocess.Popen([str(exe), "--update"], cwd=str(exe.parent))
     threading.Timer(1, lambda: [w.destroy() for w in list(webview.windows)]).start()
 
 def get(url, **q):

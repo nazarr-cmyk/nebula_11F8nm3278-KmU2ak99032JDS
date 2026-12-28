@@ -144,7 +144,7 @@ async function sync(){try{pc=await api('/api/local');pcErr=''}catch(e){pcErr='Н
  badges()}
 setInterval(sync,3000);sync();
 async function checkUpdate(){try{const u=await api('/api/update');
- $('upd').innerHTML=u.newer?`<button class="primary" onclick="this.disabled=true;this.textContent='Скачиваю…';act('update').finally(()=>{this.disabled=false;this.textContent='Повторить обновление'})">Обновить до ${esc(u.latest)}</button>`:`<small>Версия ${esc(u.current)}</small>`}catch(e){$('upd').innerHTML='<small>Не удалось проверить обновления</small>'}}
+ $('upd').innerHTML=u.newer?`<button class="primary" onclick="this.disabled=true;this.textContent='Скачиваю…';act('update').finally(()=>{this.disabled=false;this.textContent='Повторить обновление'})">Обновить</button>`:`<small>Версия ${esc(u.current.replace(/^v/,''))}</small>`}catch(e){$('upd').innerHTML='<small>Не удалось проверить обновления</small>'}}
 checkUpdate();setInterval(checkUpdate,3600000);
 async function purse(){balance=(await api('/api/wallet')).balance;
  if($('money'))$('money').textContent=balance||'—';

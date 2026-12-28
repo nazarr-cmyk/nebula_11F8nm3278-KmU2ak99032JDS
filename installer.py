@@ -1,5 +1,5 @@
 """Установщик Nebula: берёт последнюю версию из GitHub. Ключи: --update, --uninstall."""
-import os, shutil, subprocess, sys, tempfile, threading, time, zipfile
+import os, shutil, subprocess, sys, tempfile, threading, time, traceback, zipfile
 from pathlib import Path
 import webview
 import updater
@@ -8,6 +8,10 @@ APP = Path(os.getenv("LOCALAPPDATA") or Path.home()) / "Programs" / "Nebula"
 KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Nebula"
 HIDE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MODE = "uninstall" if "--uninstall" in sys.argv else "update" if "--update" in sys.argv else "install"
+
+def log():
+    with open(Path(tempfile.gettempdir()) / "NebulaSetup.log", "a", encoding="utf-8") as f:
+        traceback.print_exc(file=f)
 
 def shortcuts(desktop=True, remove=False):
     exe = str(APP / "Nebula.exe").replace("'", "''")
@@ -28,6 +32,15 @@ def register(version):
                             "UninstallString": f'"{APP / "NebulaSetup.exe"}" --uninstall'}.items():
             winreg.SetValueEx(k, name, 0, winreg.REG_SZ, value)
 
+def move(src, dst):
+    for attempt in range(60):  # антивирус или закрывающаяся программа могут держать папку
+        try:
+            return src.rename(dst)
+        except OSError as e:
+            if attempt == 59:
+                raise RuntimeError(f"Не могу заменить файлы ({e.strerror}). Перезагрузи компьютер и повтори.")
+            time.sleep(0.5)
+
 class Api:
     def __init__(self):
         self.s = dict(mode=MODE, pct=0, text="", done=False, error="", busy=False)
@@ -45,39 +58,43 @@ class Api:
             (self.remove if MODE == "uninstall" else self.install)(desktop)
             self.s.update(done=True, pct=100)
         except Exception as e:
-            self.s["error"] = str(e)
+            log()
+            self.s["error"] = f"Ошибка: {e}"
         self.s["busy"] = False
 
     def install(self, desktop):
         self.s["text"] = "Ищу последнюю версию"
         version, assets = updater.latest()
         APP.parent.mkdir(parents=True, exist_ok=True)
-        new, old = APP.with_name("Nebula.new"), APP.with_name("Nebula.old")
+        new, old = APP.with_name("Nebula.new"), APP.with_name(f"Nebula.old-{int(time.time())}")
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp) / "Nebula.zip"
-            self.s["text"] = f"Скачиваю Nebula {version}"
+            self.s["text"] = "Скачиваю Nebula"
             updater.download(assets["Nebula.zip"], pack, lambda p: self.s.update(pct=p * 0.9))
             self.s["text"] = "Устанавливаю"
             shutil.rmtree(new, ignore_errors=True)
             zipfile.ZipFile(pack).extractall(new)
         if getattr(sys, "frozen", False):
             shutil.copy(sys.executable, new / "NebulaSetup.exe")
-        shutil.rmtree(old, ignore_errors=True)
-        for attempt in range(60):  # ждём, пока старая Nebula закроется
-            try:
-                if APP.exists():
-                    APP.rename(old)
-                break
-            except OSError:
-                if attempt == 59:
-                    raise RuntimeError("Закрой Nebula и повтори.")
-                time.sleep(0.5)
-        new.rename(APP)
+        if os.name == "nt":  # закрываем Nebula, иначе Windows не даст заменить файлы
+            time.sleep(2)
+            subprocess.run(["taskkill", "/F", "/IM", "Nebula.exe"], creationflags=HIDE, capture_output=True)
+        if APP.exists():
+            move(APP, old)
+        try:
+            move(new, APP)
+        except Exception:
+            if old.exists():
+                old.rename(APP)
+            raise
         shutil.rmtree(old, ignore_errors=True)
         if MODE == "install":
-            shortcuts(desktop)
+            try:
+                shortcuts(desktop)
+            except Exception:
+                log()  # без ярлыка программа всё равно установлена
         register(version)
-        self.s["text"] = f"Nebula {version} установлена"
+        self.s["text"] = "Nebula установлена"
 
     def remove(self, _):
         import winreg
@@ -130,5 +147,7 @@ addEventListener('pywebviewready',async()=>{const api=pywebview.api;
 </script>"""
 
 if __name__ == "__main__":
+    os.chdir(tempfile.gettempdir())  # не держим папку программы
+    os.environ["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
     webview.create_window("Установка Nebula", html=PAGE, js_api=Api(), width=680, height=440, resizable=False, background_color="#0c0d0f")
     webview.start()

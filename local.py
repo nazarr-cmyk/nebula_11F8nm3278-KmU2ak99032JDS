@@ -39,7 +39,7 @@ def games():
     return out
 
 def steam(*args):
-    subprocess.Popen([str(root() / "steam.exe"), *args])
+    subprocess.Popen([str(root() / "steam.exe"), *args], cwd=str(root()))
 
 def stop():
     if reg("RunningAppID"):
