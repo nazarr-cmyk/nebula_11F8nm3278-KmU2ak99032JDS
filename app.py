@@ -60,7 +60,8 @@ def game(a):
     me = dict(key=cfg.get("key"), appid=a)
     calls = {
         "d": lambda: get(st + "api/appdetails", appids=a, l="russian", cc="de")[a]["data"],
-        "reviews": lambda: get(st + "appreviews/" + a, json=1, language="all", purchase_type="all", num_per_page=0, l="russian")["query_summary"],
+        "reviews": lambda: get(st + "appreviews/" + a, json=1, language="all", purchase_type="all", num_per_page=1, l="russian")["query_summary"],
+        "texts": lambda: get(st + "appreviews/" + a, json=1, language="russian", purchase_type="all", num_per_page=8)["reviews"],
         "online": lambda: get(api + "ISteamUserStats/GetNumberOfCurrentPlayers/v1/", appid=a)["response"]["player_count"],
         "news": lambda: get(api + "ISteamNews/GetNewsForApp/v2/", appid=a, count=5, maxlength=1)["appnews"]["newsitems"],
         "schema": lambda: get(api + "ISteamUserStats/GetSchemaForGame/v2/", l="russian", **me)["game"]["availableGameStats"]["achievements"],
@@ -72,7 +73,7 @@ def game(a):
             return f()
         except Exception:
             return None
-    with ThreadPoolExecutor(7) as ex:
+    with ThreadPoolExecutor(8) as ex:
         out = dict(zip(calls, ex.map(safe, calls.values())))
     if not tagnames:
         r = safe(lambda: get(api + "IStoreService/GetTagList/v1/", language="russian"))
@@ -205,6 +206,8 @@ class H(BaseHTTPRequestHandler):
                 self.send({"current": VERSION, "latest": tag, "newer": VERSION not in ("dev", tag)})
             elif u.path == "/api/local":
                 self.send(local.games())
+            elif u.path == "/api/activity":
+                self.send(local.activity())
             elif u.path == "/api/wallet":
                 self.send({"balance": wallet})
             else:
@@ -238,8 +241,6 @@ class H(BaseHTTPRequestHandler):
                         local.uninstall(a)
                     elif d["open"] == "resume":
                         local.steam("-silent")
-                    elif d["open"] == "dialog":
-                        local.steam(f"steam://install/{a}")
                 except Exception as e:
                     return self.send({"error": str(e)}, 500)
             return self.send({})

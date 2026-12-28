@@ -45,13 +45,21 @@ aside nav button.on{background:linear-gradient(90deg,#5b7cff44,#5b7cff08);box-sh
 .ach{display:flex;gap:12px;align-items:center;margin-bottom:10px}.ach img{width:44px;border-radius:6px}.ach small{margin-left:auto}
 .meter{height:6px;border-radius:3px;background:#ffffff14;margin:8px 0 14px}.meter i{display:block;height:100%;border-radius:3px;background:#7f9bff}
 .badge{position:absolute;left:6px;top:6px;z-index:1;background:#0c0d0fdd;color:#9fc4ff;border-radius:4px;padding:2px 6px;font-size:11px}.badge:empty{display:none}
+.facts{display:flex;flex-wrap:wrap;gap:8px 36px;margin:0 0 20px}.facts b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+#status{position:fixed;right:16px;bottom:16px;z-index:5;background:#1a1c20;border:1px solid #ffffff1f;border-radius:8px;padding:8px 14px;color:var(--mute)}
+.item{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid #ffffff12}.item img{width:100%;border-radius:6px}.item small{display:block;overflow-wrap:anywhere}
+.review{border-bottom:1px solid #ffffff12;padding:10px 0}.review p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:90px minmax(0,1fr);gap:6px 12px;margin:0;overflow-wrap:anywhere}.kv dt{color:var(--mute)}.kv dd{margin:0}
 pre{white-space:pre-wrap;font:inherit;color:var(--mute);margin:0}
 </style>
 <link rel="icon" href="data:,"><script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
-<aside><h1><svg viewBox="0 0 32 32"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#6f8cff"/><stop offset="1" stop-color="#b57bff"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#g)"/><circle cx="16" cy="16" r="5" fill="#fff"/><ellipse cx="16" cy="16" rx="12" ry="5" fill="none" stroke="#fff" stroke-width="1.6" transform="rotate(-30 16 16)"/></svg>Nebula</h1><nav id="nav"></nav><div id="wallet"></div><div id="upd" style="padding:0 10px"></div></aside><div id="back"></div><main><div id="bar"></div><div id="view">Загружаю…</div></main>
+<aside><h1><svg viewBox="0 0 32 32"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#6f8cff"/><stop offset="1" stop-color="#b57bff"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#g)"/><circle cx="16" cy="16" r="5" fill="#fff"/><ellipse cx="16" cy="16" rx="12" ry="5" fill="none" stroke="#fff" stroke-width="1.6" transform="rotate(-30 16 16)"/></svg>Nebula</h1><nav id="nav"></nav><div id="wallet"></div><div id="upd" style="padding:0 10px"></div></aside><div id="back"></div><div id="status" role="status" hidden></div><main><div id="bar"></div><div id="view">Загружаю…</div></main>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const api=async u=>{const r=await fetch(u),d=await r.json();if(!r.ok)throw Error(d.error);return d};
+const busy=new Map(),labels={library:'Читаю библиотеку аккаунта',charts:'Получаю чарты онлайна',store:'Загружаю витрину магазина',game:'Собираю отзывы, онлайн, новости и достижения',meta:'Получаю цены и обложки'};
+const status=()=>{const e=$('status');e.textContent=[...new Set(busy.values())].join(', ');e.hidden=!busy.size};
+const api=async u=>{const k=Symbol(),t=!u.includes('online=1')&&labels[u.split('/')[2].split('?')[0]];if(t){busy.set(k,t);status()}
+ try{const r=await fetch(u),d=await r.json();if(!r.ok)throw Error(d.error);return d}finally{busy.delete(k);status()}};
 const post=d=>fetch('/api/settings',{method:'POST',headers:{'X-Nebula':'1'},body:JSON.stringify(d)});
 const act=async(open,id=0)=>{const d=await(await post({open,id})).json();if(d.error)alert(d.error);else setTimeout(sync,1500)};
 const tabs={lib:'Библиотека',top:'Trending',shop:'Магазин',dl:'Загрузки',purse:'Кошелёк'},tags={19:'Экшен',21:'Приключения',122:'RPG',9:'Стратегии',599:'Симуляторы',1662:'Выживание',1667:'Хорроры',699:'Гонки',701:'Спорт',597:'Казуальные',492:'Инди'};
@@ -60,7 +68,7 @@ const M=id=>meta[id]||{},on=g=>g.online??M(g.id).online??0,num=n=>n.toLocaleStri
 const img=(src)=>src?`<img loading="lazy" alt="" src="${esc(src)}" onerror="this.remove()">`:'';
 async function load(ids,live){for(let i=0;i<ids.length;i+=200){Object.assign(meta,await api(`/api/meta?ids=${ids.slice(i,i+200)}${live?'&online=1':''}`))}}
 
-const tile=(g,wide)=>`<button class="tile" title="${esc(name(g))}" onclick="pick(${g.id})"><div class="art">${esc(name(g))}<span data-on="${g.id}" class="badge"></span>${img(wide?M(g.id).header:M(g.id).cover)}</div>${wide?`<b>${esc(name(g))}</b><small>${esc(M(g.id).price)} ${M(g.id).off?'−'+M(g.id).off+'%':''}</small>`:''}</button>`;
+const tile=(g,wide)=>`<button class="tile" title="${esc(name(g))}" onclick="pick(${g.id})"><div class="art">${esc(name(g))}<span data-on="${g.id}" class="badge"></span>${img(wide?M(g.id).header:M(g.id).cover)}</div>${wide?`<b>${esc(name(g))}</b><small>${esc(M(g.id).price)} ${M(g.id).off?'−'+M(g.id).off+'%':''}</small><small class="num" style="display:block" data-live="${g.id}">${live(g.id)}</small>`:''}</button>`;
 function hero(g){if(!g)return'';const m=M(g.id);return `<section class="hero">${img(m.hero)}<h2>${esc(name(g))}</h2><p class="mute">${on(g)?num(on(g))+' в игре ':''}${g.hours!=null?g.hours+' ч сыграно':esc(m.price)}</p><div>${g.hours!=null?btns(g.id):''}<button onclick="pick(${g.id})">Страница игры</button></div></section>`}
 let page=0,owned={},balance='',hls,media=[];
 const panel=(t,body)=>`<div class="panel"><h3>${t}</h3>${body}</div>`,stat=(t,v)=>v||v===0?`<div class="panel"><small>${t}</small><strong>${esc(v)}</strong></div>`:'';
@@ -79,12 +87,12 @@ async function pick(id){
  const ach=(r.schema||[]).sort((a,b)=>got.has(b.name)-got.has(a.name)||(rare[b.name]||0)-(rare[a.name]||0));
  const req=new DOMParser().parseFromString((d.pc_requirements?.minimum||'').replace(/<br>|<\/li>/g,'\n'),'text/html').body.textContent;
  const txt=h=>new DOMParser().parseFromString(h||'','text/html').body.textContent;
- $('view').innerHTML=`<h2 style="font-size:32px;margin:0 0 16px">${esc(d.name||m.name)}</h2><div class="cols"><div><div class="stage" id="stage"></div><div class="strip">${media.map((x,i)=>`<button class="${x.video?'v':''}" onclick="show(${i})"><img loading="lazy" src="${esc(x.thumb)}" alt=""></button>`).join('')}</div></div>
+ $('view').innerHTML=`<h2 style="font-size:32px;margin:0 0 8px">${esc(d.name||m.name)}</h2><div class="facts">${fact('играют сейчас',r.online!=null?num(r.online):'нет данных')}${fact(v?.review_score_desc||'отзывы',v?.total_reviews?Math.round(100*v.total_positive/v.total_reviews)+'%':'нет данных')}${fact('отзывов',v?.total_reviews!=null?num(v.total_reviews):'нет данных')}${fact('цена',m.price||'нет данных')}</div><div class="cols"><div><div class="stage" id="stage"></div><div class="strip">${media.map((x,i)=>`<button class="${x.video?'v':''}" onclick="show(${i})"><img loading="lazy" src="${esc(x.thumb)}" alt=""></button>`).join('')}</div></div>
  <div>${img(m.header).replace('<img','<img style="width:100%;border-radius:10px"')}<p>${esc(txt(d.short_description))}</p><p class="mute">Выход: ${esc(d.release_date?.date||'нет данных')}<br>Разработчик: ${esc(d.developers?.join(', '))}<br>Издатель: ${esc(d.publishers?.join(', '))}</p>${(r.tags.length?r.tags:(d.genres||[]).map(x=>x.description)).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}
  <p>${g?btns(id):`<button class="primary" onclick="act('page',${id})">${esc(m.price||'Открыть')} · купить в Steam</button>`}</p></div></div>
  <div class="stats">${stat('Сейчас играют',r.online!=null?num(r.online):null)}${stat('Отзывы',v?.review_score_desc)}${stat('Положительных',v?.total_reviews?Math.round(100*v.total_positive/v.total_reviews)+'%':null)}${stat('Всего отзывов',v?num(v.total_reviews||0):null)}${stat('Metacritic',d.metacritic?.score)}${stat('Твои часы',g?.hours)}${stat('За 2 недели, ч',g?.recent)}</div>
- <div class="cols"><div>${ach.length?panel(`Достижения: ${got.size} из ${ach.length}`,`<div class="meter"><i style="width:${100*got.size/ach.length}%"></i></div>`+ach.slice(0,12).map(x=>`<div class="ach">${img(got.has(x.name)?x.icon:x.icongray)}<span>${esc(x.displayName)}</span><small>${rare[x.name]!=null?rare[x.name].toFixed(1)+'% игроков':''}</small></div>`).join('')):''}</div>
- <div>${r.news?.length?panel('Новости',r.news.map(n=>`<p><a target="_blank" href="${/^https:/.test(n.url)?esc(n.url):'#'}">${esc(n.title)}</a></p>`).join('')):''}${req?panel('Минимальные требования',`<pre>${esc(req)}</pre>`):''}</div></div>`;
+ <div class="cols"><div>${panel('Отзывы игроков',r.texts?.length?r.texts.map(x=>`<div class="review"><b class="${x.voted_up?'num':'mute'}">${x.voted_up?'Рекомендует':'Не рекомендует'}</b> <small>${Math.round((x.author?.playtime_forever||0)/60)} ч в игре, полезно: ${x.votes_up}, ${day(x.timestamp_created)}</small><p>${esc(x.review.slice(0,500))}${x.review.length>500?'…':''}</p></div>`).join(''):`<p class="mute">${r.texts?'Отзывов на русском пока нет.':'Steam не отдал отзывы. Открой страницу ещё раз позже.'}</p>`)}${ach.length?panel(`Достижения: ${got.size} из ${ach.length}`,`<div class="meter"><i style="width:${100*got.size/ach.length}%"></i></div>`+ach.slice(0,12).map(x=>`<div class="ach">${img(got.has(x.name)?x.icon:x.icongray)}<span>${esc(x.displayName)}</span><small>${rare[x.name]!=null?rare[x.name].toFixed(1)+'% игроков':''}</small></div>`).join('')):''}</div>
+ <div>${panel('Технические данные',kv({AppID:id,'Сборка':pc[id]?.build,'Размер':pc[id]?.size&&gb(pc[id].size),'Папка':pc[id]?.path,'Обновлена':pc[id]?.updated&&day(pc[id].updated),DLC:d.dlc?.length,'Платформы':Object.keys(d.platforms||{}).filter(x=>d.platforms[x]).join(', '),'Языки':txt(d.supported_languages).replace(/\*/g,'')}))}${r.news?.length?panel('Новости',r.news.map(n=>`<p><a target="_blank" href="${/^https:/.test(n.url)?esc(n.url):'#'}">${esc(n.title)}</a></p>`).join('')):''}${req?panel('Минимальные требования',`<pre>${esc(req)}</pre>`):''}</div></div>`;
  show(0)}
 function wallet(){page=-1;$('bar').innerHTML='';$('view').innerHTML=`<div class="panel" style="max-width:520px"><small>Баланс кошелька Steam</small><strong id="money" style="font-size:44px">${esc(balance||'—')}</strong><p><button class="primary" onclick="act('funds')">Пополнить</button><button onclick="act('refresh')">Обновить баланс</button></p><small>Оплата проходит на странице Steam: Nebula не видит данные карты.</small></div>`}
 
@@ -124,7 +132,7 @@ async function go(t){
      const items=(d[k]?.items||[]).map(x=>({id:x.id,name:x.name}));s.push([title,items]);
      items.forEach((x,i)=>{const g=all[x.id]??={...x,score:0,why:[]};g.score+=Math.max(5,w-i*3);if(!g.why.includes(why))g.why.push(why)})}
     l=Object.values(all).sort((a,b)=>b.score-a.score);l.forEach(g=>g.why=g.why.join(', '))}}
-  await load(l.map(g=>g.id),t!=='shop');
+  await load(l.map(g=>g.id),1);
   if(me!==run)return;
   list=t==='shop'?l.filter(g=>meta[g.id]):l;shelves=s;draw();
   if(t==='lib')setTimeout(async function more(){if(me!==run)return;await load(list.map(g=>g.id),1);if(me!==run)return;
@@ -134,12 +142,20 @@ async function go(t){
 let pc={},pcErr='',seen='';
 const gb=n=>(n/2**30).toFixed(1)+' ГБ';
 function btns(id){const g=pc[id];return `<span data-btns="${id}">${g?.installed?`<button class="primary" onclick="act('play',${id})">${g.update?'Обновить и играть':'Играть'}</button><button onclick="if(confirm('Удалить игру с диска?'))act('uninstall',${id})">Удалить</button>`:g?`<button class="primary" onclick="go('dl')">Смотреть загрузку</button>`:`<button class="primary" onclick="act('install',${id})">Установить</button>`}</span> `}
-function downloads(){const l=Object.entries(pc),q=l.filter(([,g])=>!g.installed||g.update),ok=l.filter(([,g])=>g.installed&&!g.update);
- const row=([id,g])=>{const p=g.total?Math.min(100,100*g.done/g.total):0;return `<div class="panel"><h3>${esc(g.name)}</h3>${g.installed&&!g.update?`<small>${gb(g.size)}</small><p>${btns(+id)}</p>`:`<div class="meter"><i style="width:${p}%"></i></div><small>${g.total?`${gb(g.done)} из ${gb(g.total)}`:'Ждём Steam…'}</small><p><button onclick="act('resume')">Продолжить</button><button onclick="act('dialog',${id})">Не качается? Окно Steam</button></p>`}</div>`};
- $('view').innerHTML=pcErr?esc(pcErr):`<h3>В очереди</h3>${q.map(row).join('')||'<p class="mute">Загрузок нет. Выбери игру в библиотеке и нажми «Установить».</p>'}<h3>Установленные</h3>${ok.map(row).join('')}`}
+const day=t=>new Date(t*1000).toLocaleDateString('ru'),live=id=>M(id).online!=null?num(M(id).online)+' играют':'считаю онлайн…';
+const fact=(t,v)=>`<div><b>${esc(v)}</b><small>${esc(t)}</small></div>`,kv=o=>`<dl class="kv">${Object.entries(o).filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+let act_log={lines:[],rate:''};
+async function downloads(){const l=Object.entries(pc);await load(l.map(([id])=>+id)).catch(()=>{});if(tab!=='dl'||page)return;
+ const q=l.filter(([,g])=>!g.installed||g.update),ok=l.filter(([,g])=>g.installed&&!g.update).sort((a,b)=>b[1].size-a[1].size);
+ const row=([id,g])=>{const wait=!g.installed||g.update,p=g.total?Math.min(100,100*g.done/g.total):0,log=act_log.lines.filter(x=>x.includes(`AppID ${id} `)).slice(-4);
+  return `<div class="item"><div>${img(M(id).header)}</div><div><b>${esc(g.name)}</b>${wait?`<div class="meter"><i style="width:${p}%"></i></div><small>${g.total?`${p.toFixed(1)}%: ${gb(g.done)} из ${gb(g.total)}`:'Steam ещё не сообщил размер'}</small>${log.map(x=>`<small>${esc(x)}</small>`).join('')||'<small>В журнале Steam пока нет записей об этой игре.</small>'}`:`<small>${gb(g.size)}, сборка ${esc(g.build||'?')}${g.updated?', обновлена '+day(g.updated):''}</small><small>${esc(g.path)}</small>`}</div><div><button onclick="pick(${id})">Подробнее</button> ${wait?`<button onclick="act('resume')">Продолжить</button>`:btns(+id)}</div></div>`};
+ const free=[...new Map(l.map(([,g])=>[g.path.slice(0,2),g.free]))].map(([d,f])=>fact('свободно на '+d,gb(f))).join('');
+ $('view').innerHTML=pcErr?esc(pcErr):`<div class="facts">${fact('установлено',ok.length)}${fact('занято играми',gb(ok.reduce((s,[,g])=>s+g.size,0)))}${free}${q.length&&act_log.rate?fact('Мбит/с',act_log.rate):''}</div><h3>В очереди</h3>${q.map(row).join('')||'<p class="mute">Сейчас ничего не загружается.</p>'}<h3>Установленные</h3>${ok.map(row).join('')}`}
+setInterval(async()=>{if(tab!=='shop'||page||!list.length)return;await load(list.map(g=>g.id),1);document.querySelectorAll('[data-live]').forEach(e=>e.textContent=live(e.dataset.live))},6000);
 const badges=()=>document.querySelectorAll('[data-on]').forEach(e=>e.textContent=pc[e.dataset.on]?.installed?'Установлена':'');
 async function sync(){try{pc=await api('/api/local');pcErr=''}catch(e){pcErr='Не вижу Steam на этом компьютере.'}
- const now=JSON.stringify(pc);
+ if(tab==='dl')act_log=await api('/api/activity').catch(()=>act_log);
+ const now=JSON.stringify([pc,act_log]);
  if(now!==seen){seen=now;if(tab==='dl'&&!page)downloads();document.querySelectorAll('[data-btns]').forEach(e=>e.outerHTML=btns(+e.dataset.btns))}
  badges()}
 setInterval(sync,3000);sync();
