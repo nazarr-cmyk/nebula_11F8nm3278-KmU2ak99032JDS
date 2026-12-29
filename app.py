@@ -110,38 +110,57 @@ def worker():
         pending.discard(a)
         time.sleep(0.3)
 
+SKIN = """(()=>{if(document.getElementById('nb-bar'))return;
+const st=document.createElement('style');
+st.textContent=(location.hostname.endsWith('steampowered.com')?'#global_header,.responsive_header,#store_header,#footer,#footer_spacer,.responsive_store_nav_ctn_spacer{display:none!important}':'')
++'#nb-bar{position:fixed;top:0;left:0;right:0;height:48px;z-index:2147483647;display:flex;align-items:center;gap:16px;padding:0 16px;background:#0c0d0f;border-bottom:1px solid #2a2d38;color:#9aa1ad;font:13px system-ui}#nb-bar button{border:0;border-radius:8px;padding:8px 16px;background:linear-gradient(110deg,#6f8cff,#a77bff);color:#fff;font-weight:700;cursor:pointer}body{padding-top:48px!important}';
+const bar=document.createElement('div');bar.id='nb-bar';
+const back=document.createElement('button');back.textContent='← Назад в Nebula';back.onclick=()=>location.href='BASE_URL';
+const host=document.createElement('span');host.textContent='Защищённая страница: '+location.hostname;
+bar.append(back,host);document.head.append(st);document.body.append(bar)})()""".replace("BASE_URL", BASE + "/")
+
+def skin():
+    """Чужие страницы внутри окна Nebula получают кнопку «Назад»."""
+    url = main.get_current_url() or ""
+    if url.startswith("https://"):
+        main.evaluate_js(SKIN)
+
 def steam_window(url, hidden=False):
-    """Настоящий сайт Steam. hidden: тихо обновить баланс в фоне."""
+    """Сайт Steam в окне Nebula. hidden: тихо обновить баланс в фоне."""
     global steam_win, quiet
-    quiet = time.time() if hidden else 0
+    if not hidden:
+        threading.Timer(0.2, main.load_url, [url]).start()
+        return
+    quiet = time.time()
     if steam_win is None:
-        steam_win = webview.create_window("Nebula · магазин Steam", url, width=1100, height=780, hidden=hidden)
+        steam_win = webview.create_window("Nebula", url, hidden=True)
         def closed():
             global steam_win
             steam_win = None
         steam_win.events.closed += closed
     else:
         steam_win.load_url(url)
-        if not hidden:
-            steam_win.show()
+
+def balance_in(window):
+    if not (window.get_current_url() or "").startswith("https://store.steampowered.com/"):
+        return ""
+    return (window.evaluate_js("(document.querySelector('#header_wallet_balance, .accountData.price')||{}).textContent||''") or "").strip()
 
 def watch_wallet():
     global wallet, quiet
     while True:
         time.sleep(2)
         try:
+            wallet = balance_in(main) or wallet
             if not steam_win:
                 continue
-            v = ""
-            if (steam_win.get_current_url() or "").startswith("https://store.steampowered.com/"):
-                v = (steam_win.evaluate_js("(document.querySelector('#header_wallet_balance, .accountData.price')||{}).textContent||''") or "").strip()
+            v = balance_in(steam_win)
             wallet = v or wallet
-            if quiet and v:
+            if quiet and (v or time.time() - quiet > 10):
+                if not v:  # нужен вход: открываем его в окне Nebula
+                    main.load_url(steam_win.get_current_url())
                 quiet = 0
                 steam_win.destroy()
-            elif quiet and time.time() - quiet > 10:  # нужен вход: показываем окно
-                quiet = 0
-                steam_win.show()
         except Exception:
             pass
 
@@ -227,7 +246,7 @@ class H(BaseHTTPRequestHandler):
             if d["open"] == "refresh":
                 steam_window("https://store.steampowered.com/account/", hidden=True)
             elif d["open"] in pages:
-                steam_window("https://store.steampowered.com/" + pages[d["open"]])
+                steam_window("https://store.steampowered.com/" + pages[d["open"]] + "?l=russian")
             else:
                 try:
                     if d["open"] == "update":
@@ -254,5 +273,6 @@ class H(BaseHTTPRequestHandler):
 server = ThreadingHTTPServer(("127.0.0.1", PORT), H)
 for job in (server.serve_forever, worker, watch_wallet):
     threading.Thread(target=job, daemon=True).start()
-webview.create_window("Nebula", BASE, width=1360, height=860, min_size=(900, 600), background_color="#0c0d0f")
+main = webview.create_window("Nebula", BASE, width=1360, height=860, min_size=(900, 600), background_color="#0c0d0f")
+main.events.loaded += skin
 webview.start(private_mode=False, storage_path=str(DATA / "web"))

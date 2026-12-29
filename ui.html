@@ -117,6 +117,7 @@ function draw(){
  $('view').innerHTML=hero(chosen)+sum+(v.length?body:'Ничего не найдено. Измени поиск или фильтры.')}
 
 async function go(t){
+ localStorage.setItem('tab',t);
  if(t!==tab){f.q=f.tag=f.mode='';f.sort=t==='top'?'online':'recent'}
  tab=t;page=0;hls?.destroy();$('back').style.backgroundImage='';const me=++run;
  $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button class="${k===t?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
@@ -167,6 +168,6 @@ async function purse(){balance=(await api('/api/wallet')).balance;
  $('wallet').innerHTML=`<small>Кошелёк Steam</small><strong>${esc(balance||'—')}</strong><button class="link" onclick="act('refresh')">Обновить</button><button class="link" onclick="act('funds')">Пополнить</button><br><button class="link" onclick="post({logout:1}).then(()=>location.reload())">Выйти</button>`}
 
 api('/api/me').then(m=>{
- if(m.login&&m.key){purse();setInterval(purse,3000);return go('lib')}
+ if(m.login&&m.key){purse();setInterval(purse,3000);const t=localStorage.getItem('tab');return go(tabs[t]?t:'lib')}
  $('view').innerHTML=`<div id="gate">${!m.login?'<h2>Вход</h2><p>Откроется официальная страница Steam.</p><a class="btn" href="/login">Войти через Steam</a>':'<h2>Ключ Web API</h2><p>Получи его на <a href="https://steamcommunity.com/dev/apikey" target="_blank">странице Steam</a> (домен: localhost) и вставь сюда. Никому его не показывай.</p><input id="key" type="password" placeholder="Ключ"><button onclick="post({key:$(\'key\').value}).then(()=>location.reload())">Сохранить</button>'}</div>`});
 </script></html>
