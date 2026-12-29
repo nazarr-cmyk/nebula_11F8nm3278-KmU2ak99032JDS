@@ -83,10 +83,17 @@ def game(a):
     return out
 
 def library():
-    """Игры на аккаунте."""
-    r = get("https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/", key=cfg["key"],
-            steamid=cfg["steamid"], include_appinfo=1, include_played_free_games=1)
-    return r["response"].get("games", [])
+    """Игры на аккаунте. Если Steam не отвечает, отдаём сохранённый список."""
+    cache = DATA / f"library-{cfg['steamid']}.json"
+    try:
+        games = get("https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/", key=cfg["key"],
+                    steamid=cfg["steamid"], include_appinfo=1, include_played_free_games=1)["response"].get("games", [])
+    except Exception:
+        if cache.exists():
+            return json.loads(cache.read_text("utf-8"))
+        raise
+    cache.write_text(json.dumps(games), "utf-8")
+    return games
 
 def charts():
     """Самые популярные игры по онлайну."""
@@ -98,6 +105,45 @@ def store(q):
     if q:
         return get(st + "storesearch/", term=q, l="russian", cc="de")
     return get(st + "featuredcategories/", l="russian", cc="de")
+
+def friends():
+    """Друзья: кто в сети и во что играет."""
+    api = "https://api.steampowered.com/ISteamUser/"
+    try:
+        ids = [f["steamid"] for f in get(api + "GetFriendList/v1/", key=cfg["key"], steamid=cfg["steamid"],
+                                         relationship="friend")["friendslist"]["friends"]]
+    except Exception as e:
+        if getattr(e, "code", 0) == 401:
+            raise RuntimeError("список друзей скрыт настройками приватности")
+        raise
+    out = []
+    for i in range(0, len(ids), 100):
+        out += get(api + "GetPlayerSummaries/v2/", key=cfg["key"], steamids=",".join(ids[i:i + 100]))["response"]["players"]
+    return out
+
+def news(ids):
+    """Свежие новости по перечисленным играм."""
+    def one(a):
+        try:
+            return get("https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/", appid=a, count=3, maxlength=300)["appnews"]["newsitems"]
+        except Exception:
+            return []
+    with ThreadPoolExecutor(6) as pool:
+        found = [n for group in pool.map(one, ids) for n in group]
+    return sorted(found, key=lambda n: n["date"], reverse=True)
+
+def profile():
+    """Профиль аккаунта: имя, уровень, опыт, блокировки."""
+    api, sid = "https://api.steampowered.com/", cfg["steamid"]
+    me = get(api + "ISteamUser/GetPlayerSummaries/v2/", key=cfg["key"], steamids=sid)["response"]["players"][0]
+    extra = {"badges": lambda: get(api + "IPlayerService/GetBadges/v1/", key=cfg["key"], steamid=sid)["response"],
+             "bans": lambda: get(api + "ISteamUser/GetPlayerBans/v1/", key=cfg["key"], steamids=sid)["players"][0]}
+    for name, load in extra.items():
+        try:
+            me[name] = load()
+        except Exception:
+            me[name] = None
+    return me
 
 def worker():
     while True:
@@ -203,6 +249,12 @@ class H(BaseHTTPRequestHandler):
                 self.send({}, 302, Location="/")
             elif u.path == "/api/me":
                 self.send({"login": "steamid" in cfg, "key": "key" in cfg})
+            elif u.path == "/api/friends":
+                self.send(friends())
+            elif u.path == "/api/news":
+                self.send(news([int(x) for x in q.get("ids", "").split(",") if x][:12]))
+            elif u.path == "/api/profile":
+                self.send(profile())
             elif u.path == "/api/library":
                 self.send(library())
             elif u.path == "/api/charts":
@@ -243,7 +295,14 @@ class H(BaseHTTPRequestHandler):
         if "open" in d:
             a = str(int(d.get("id", 0)))
             pages = {"wallet": "account/", "funds": "steamaccount/addfunds", "page": f"app/{a}"}
-            if d["open"] == "refresh":
+            mine = {"profile": "", "edit": "edit/info", "inventory": "inventory/"}
+            if d["open"] in mine:
+                steam_window(f"https://steamcommunity.com/profiles/{cfg['steamid']}/{mine[d['open']]}")
+            elif d["open"] == "wishlist":
+                steam_window(f"https://store.steampowered.com/wishlist/profiles/{cfg['steamid']}/?l=russian")
+            elif d["open"] == "chat":
+                steam_window("https://steamcommunity.com/chat/")
+            elif d["open"] == "refresh":
                 steam_window("https://store.steampowered.com/account/", hidden=True)
             elif d["open"] in pages:
                 steam_window("https://store.steampowered.com/" + pages[d["open"]] + "?l=russian")
@@ -252,7 +311,9 @@ class H(BaseHTTPRequestHandler):
                     if d["open"] == "update":
                         update()
                     elif d["open"] == "play":
-                        local.play(a)
+                        local.play(a, str(d.get("args", ""))[:500])
+                    elif d["open"] == "folder":
+                        local.open_folder(a)
                     elif d["open"] == "install":
                         items([a])
                         local.install(a, info.get(a, {}).get("name") or f"app_{a}")

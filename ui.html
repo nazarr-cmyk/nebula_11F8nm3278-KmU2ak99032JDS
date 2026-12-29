@@ -50,32 +50,39 @@ aside nav button.on{background:linear-gradient(90deg,#5b7cff44,#5b7cff08);box-sh
 .item{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid #ffffff12}.item img{width:100%;border-radius:6px}.item small{display:block;overflow-wrap:anywhere}
 .review{border-bottom:1px solid #ffffff12;padding:10px 0}.review p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere}
 .kv{display:grid;grid-template-columns:90px minmax(0,1fr);gap:6px 12px;margin:0;overflow-wrap:anywhere}.kv dt{color:var(--mute)}.kv dd{margin:0}
+#pal{width:min(560px,90vw);margin-top:12vh;background:#15171b;color:inherit;border:1px solid #ffffff22;border-radius:12px;padding:12px}#pal::backdrop{background:#000a}#pq{width:100%;box-sizing:border-box}
+.hit{display:flex;justify-content:space-between;width:100%;text-align:left}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) 70px 150px 90px;gap:12px;width:100%;text-align:left;font-variant-numeric:tabular-nums}
+.item.friend{grid-template-columns:48px minmax(0,1fr) auto}
+.who{display:flex;align-items:center;gap:20px;margin-bottom:20px}.who img{width:112px;border-radius:14px}.who h2{font-size:32px;margin:0}
+.level{margin-left:auto;width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#8f84ff var(--p),#ffffff14 0)}.level b{width:74px;height:74px;border-radius:50%;background:#101217;display:grid;place-items:center;font-size:26px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left}.bar i{grid-column:1/-1;height:4px;border-radius:2px;background:linear-gradient(90deg,#6f8cff,#a77bff)}
 pre{white-space:pre-wrap;font:inherit;color:var(--mute);margin:0}
 </style>
 <link rel="icon" href="data:,"><script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
-<aside><h1><svg viewBox="0 0 32 32"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#6f8cff"/><stop offset="1" stop-color="#b57bff"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#g)"/><circle cx="16" cy="16" r="5" fill="#fff"/><ellipse cx="16" cy="16" rx="12" ry="5" fill="none" stroke="#fff" stroke-width="1.6" transform="rotate(-30 16 16)"/></svg>Nebula</h1><nav id="nav"></nav><div id="wallet"></div><div id="upd" style="padding:0 10px"></div></aside><div id="back"></div><div id="status" role="status" hidden></div><main><div id="bar"></div><div id="view">Загружаю…</div></main>
+<aside><h1><svg viewBox="0 0 32 32"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#6f8cff"/><stop offset="1" stop-color="#b57bff"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#g)"/><circle cx="16" cy="16" r="5" fill="#fff"/><ellipse cx="16" cy="16" rx="12" ry="5" fill="none" stroke="#fff" stroke-width="1.6" transform="rotate(-30 16 16)"/></svg>Nebula</h1><nav id="nav"></nav><div id="wallet"></div><div id="upd" style="padding:0 10px"></div></aside><div id="back"></div><div id="status" role="status" hidden></div><dialog id="pal"><input id="pq" placeholder="Найти игру" aria-label="Найти игру"><div id="hits"></div></dialog><main><div id="bar"></div><div id="view">Загружаю…</div></main>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const busy=new Map(),labels={library:'Читаю библиотеку аккаунта',charts:'Получаю чарты онлайна',store:'Загружаю витрину магазина',game:'Собираю отзывы, онлайн, новости и достижения',meta:'Получаю цены и обложки'};
+const busy=new Map(),labels={library:'Читаю библиотеку аккаунта',charts:'Получаю чарты онлайна',store:'Загружаю витрину магазина',game:'Собираю отзывы, онлайн, новости и достижения',meta:'Получаю цены и обложки',profile:'Собираю профиль'};
 const status=()=>{const e=$('status');e.textContent=[...new Set(busy.values())].join(', ');e.hidden=!busy.size};
 const api=async u=>{const k=Symbol(),t=!u.includes('online=1')&&labels[u.split('/')[2].split('?')[0]];if(t){busy.set(k,t);status()}
  try{const r=await fetch(u),d=await r.json();if(!r.ok)throw Error(d.error);return d}finally{busy.delete(k);status()}};
 const post=d=>fetch('/api/settings',{method:'POST',headers:{'X-Nebula':'1'},body:JSON.stringify(d)});
-const act=async(open,id=0)=>{const d=await(await post({open,id})).json();if(d.error)alert(d.error);else setTimeout(sync,1500)};
-const tabs={lib:'Библиотека',top:'Trending',shop:'Магазин',dl:'Загрузки',purse:'Кошелёк'},tags={19:'Экшен',21:'Приключения',122:'RPG',9:'Стратегии',599:'Симуляторы',1662:'Выживание',1667:'Хорроры',699:'Гонки',701:'Спорт',597:'Казуальные',492:'Инди'};
+const act=async(open,id=0)=>{const d=await(await post({open,id,args:localStorage.getItem('args'+id)||''})).json();if(d.error)alert(d.error);else setTimeout(sync,1500)};
+const tabs={me:'Профиль',lib:'Библиотека',top:'Trending',shop:'Магазин',dl:'Загрузки',friends:'Друзья',news:'Новости',purse:'Кошелёк'},tags={19:'Экшен',21:'Приключения',122:'RPG',9:'Стратегии',599:'Симуляторы',1662:'Выживание',1667:'Хорроры',699:'Гонки',701:'Спорт',597:'Казуальные',492:'Инди'};
 let tab='lib',list=[],shelves=[],meta={},sel,run=0,f={q:'',tag:'',mode:'',sort:'recent',view:'front'};
 const M=id=>meta[id]||{},on=g=>g.online??M(g.id).online??0,num=n=>n.toLocaleString('ru'),name=g=>M(g.id).name||g.name||'';
 const img=(src)=>src?`<img loading="lazy" alt="" src="${esc(src)}" onerror="this.remove()">`:'';
 async function load(ids,live){for(let i=0;i<ids.length;i+=200){Object.assign(meta,await api(`/api/meta?ids=${ids.slice(i,i+200)}${live?'&online=1':''}`))}}
 
-const tile=(g,wide)=>`<button class="tile" title="${esc(name(g))}" onclick="pick(${g.id})"><div class="art">${esc(name(g))}<span data-on="${g.id}" class="badge"></span>${img(wide?M(g.id).header:M(g.id).cover)}</div>${wide?`<b>${esc(name(g))}</b><small>${esc(M(g.id).price)} ${M(g.id).off?'−'+M(g.id).off+'%':''}</small><small class="num" style="display:block" data-live="${g.id}">${live(g.id)}</small>`:''}</button>`;
+const tile=(g,wide)=>`<button class="tile" title="${esc(name(g))}" onclick="pick(${g.id})"><div class="art">${fav.has(g.id)?'★ ':''}${esc(name(g))}<span data-on="${g.id}" class="badge"></span>${img(wide?M(g.id).header:M(g.id).cover)}</div>${wide?`<b>${esc(name(g))}</b><small>${esc(M(g.id).price)} ${M(g.id).off?'−'+M(g.id).off+'%':''}</small><small class="num" style="display:block" data-live="${g.id}">${live(g.id)}</small>`:''}</button>`;
 function hero(g){if(!g)return'';const m=M(g.id);return `<section class="hero">${img(m.hero)}<h2>${esc(name(g))}</h2><p class="mute">${on(g)?num(on(g))+' в игре ':''}${g.hours!=null?g.hours+' ч сыграно':esc(m.price)}</p><div>${g.hours!=null?btns(g.id):''}<button onclick="pick(${g.id})">Страница игры</button></div></section>`}
 let page=0,owned={},balance='',hls,media=[];
 const panel=(t,body)=>`<div class="panel"><h3>${t}</h3>${body}</div>`,stat=(t,v)=>v||v===0?`<div class="panel"><small>${t}</small><strong>${esc(v)}</strong></div>`:'';
 function show(i){const m=media[i],s=$('stage');if(!s||!m)return;hls?.destroy();
  s.innerHTML=m.video?`<video controls muted autoplay poster="${esc(m.thumb)}"></video>`:`<img src="${esc(m.full)}" alt="">`;
  if(m.video&&window.Hls?.isSupported()){hls=new Hls();hls.loadSource(m.video);hls.attachMedia(s.firstChild)}}
-function back(){page=0;hls?.destroy();$('back').style.backgroundImage='';filters();draw()}
+function back(){page=0;hls?.destroy();$('back').style.backgroundImage='';if(['me','dl','purse','friends','news'].includes(tab))return go(tab);filters();draw()}
 async function pick(id){
  page=id;const me=run;$('bar').innerHTML='<button onclick="back()">← Назад</button>';$('view').textContent='Открываю страницу игры…';document.querySelector('main').scrollTop=0;
  let r;try{r=await api('/api/game?id='+id)}catch(e){$('view').textContent=e.message;return}
@@ -89,28 +96,28 @@ async function pick(id){
  const txt=h=>new DOMParser().parseFromString(h||'','text/html').body.textContent;
  $('view').innerHTML=`<h2 style="font-size:32px;margin:0 0 8px">${esc(d.name||m.name)}</h2><div class="facts">${fact('играют сейчас',r.online!=null?num(r.online):'нет данных')}${fact(v?.review_score_desc||'отзывы',v?.total_reviews?Math.round(100*v.total_positive/v.total_reviews)+'%':'нет данных')}${fact('отзывов',v?.total_reviews!=null?num(v.total_reviews):'нет данных')}${fact('цена',m.price||'нет данных')}</div><div class="cols"><div><div class="stage" id="stage"></div><div class="strip">${media.map((x,i)=>`<button class="${x.video?'v':''}" onclick="show(${i})"><img loading="lazy" src="${esc(x.thumb)}" alt=""></button>`).join('')}</div></div>
  <div>${img(m.header).replace('<img','<img style="width:100%;border-radius:10px"')}<p>${esc(txt(d.short_description))}</p><p class="mute">Выход: ${esc(d.release_date?.date||'нет данных')}<br>Разработчик: ${esc(d.developers?.join(', '))}<br>Издатель: ${esc(d.publishers?.join(', '))}</p>${(r.tags.length?r.tags:(d.genres||[]).map(x=>x.description)).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}
- <p>${g?btns(id):`<button class="primary" onclick="act('page',${id})">${esc(m.price||'Открыть')} · купить в Steam</button>`}</p></div></div>
+ <p>${g?btns(id)+`<button onclick="star(${id},this)">${fav.has(id)?'★ В избранном':'☆ В избранное'}</button>`:`<button class="primary" onclick="act('page',${id})">${esc(m.price||'Открыть')} · купить в Steam</button>`}</p></div></div>
  <div class="stats">${stat('Сейчас играют',r.online!=null?num(r.online):null)}${stat('Отзывы',v?.review_score_desc)}${stat('Положительных',v?.total_reviews?Math.round(100*v.total_positive/v.total_reviews)+'%':null)}${stat('Всего отзывов',v?num(v.total_reviews||0):null)}${stat('Metacritic',d.metacritic?.score)}${stat('Твои часы',g?.hours)}${stat('За 2 недели, ч',g?.recent)}</div>
  <div class="cols"><div>${panel('Отзывы игроков',r.texts?.length?r.texts.map(x=>`<div class="review"><b class="${x.voted_up?'num':'mute'}">${x.voted_up?'Рекомендует':'Не рекомендует'}</b> <small>${Math.round((x.author?.playtime_forever||0)/60)} ч в игре, полезно: ${x.votes_up}, ${day(x.timestamp_created)}</small><p>${esc(x.review.slice(0,500))}${x.review.length>500?'…':''}</p></div>`).join(''):`<p class="mute">${r.texts?'Отзывов на русском пока нет.':'Steam не отдал отзывы. Открой страницу ещё раз позже.'}</p>`)}${ach.length?panel(`Достижения: ${got.size} из ${ach.length}`,`<div class="meter"><i style="width:${100*got.size/ach.length}%"></i></div>`+ach.slice(0,12).map(x=>`<div class="ach">${img(got.has(x.name)?x.icon:x.icongray)}<span>${esc(x.displayName)}</span><small>${rare[x.name]!=null?rare[x.name].toFixed(1)+'% игроков':''}</small></div>`).join('')):''}</div>
- <div>${panel('Технические данные',kv({AppID:id,'Сборка':pc[id]?.build,'Размер':pc[id]?.size&&gb(pc[id].size),'Папка':pc[id]?.path,'Обновлена':pc[id]?.updated&&day(pc[id].updated),DLC:d.dlc?.length,'Платформы':Object.keys(d.platforms||{}).filter(x=>d.platforms[x]).join(', '),'Языки':txt(d.supported_languages).replace(/\*/g,'')}))}${r.news?.length?panel('Новости',r.news.map(n=>`<p><a target="_blank" href="${/^https:/.test(n.url)?esc(n.url):'#'}">${esc(n.title)}</a></p>`).join('')):''}${req?panel('Минимальные требования',`<pre>${esc(req)}</pre>`):''}</div></div>`;
+ <div>${pc[id]?.installed?panel('Запуск',`<input style="width:100%;box-sizing:border-box" aria-label="Параметры запуска" placeholder="Параметры, например -windowed -novid" value="${esc(localStorage.getItem('args'+id))}" oninput="localStorage.setItem('args'+${id},this.value)"><p><button onclick="act('folder',${id})">Открыть папку игры</button></p>`):''}${panel('Технические данные',kv({AppID:id,'Сборка':pc[id]?.build,'Размер':pc[id]?.size&&gb(pc[id].size),'Папка':pc[id]?.path,'Обновлена':pc[id]?.updated&&day(pc[id].updated),DLC:d.dlc?.length,'Платформы':Object.keys(d.platforms||{}).filter(x=>d.platforms[x]).join(', '),'Языки':txt(d.supported_languages).replace(/\*/g,'')}))}${r.news?.length?panel('Новости',r.news.map(n=>`<p><a target="_blank" href="${/^https:/.test(n.url)?esc(n.url):'#'}">${esc(n.title)}</a></p>`).join('')):''}${req?panel('Минимальные требования',`<pre>${esc(req)}</pre>`):''}</div></div>`;
  show(0)}
 function wallet(){page=-1;$('bar').innerHTML='';$('view').innerHTML=`<div class="panel" style="max-width:520px"><small>Баланс кошелька Steam</small><strong id="money" style="font-size:44px">${esc(balance||'—')}</strong><p><button class="primary" onclick="act('funds')">Пополнить</button><button onclick="act('refresh')">Обновить баланс</button></p><small>Оплата проходит на странице Steam: Nebula не видит данные карты.</small></div>`}
 
 function filters(){
  const o=(x,v)=>Object.entries(x).map(([k,t])=>`<option value="${k}" ${k==v?'selected':''}>${t}</option>`).join('');
  $('bar').innerHTML=tab==='shop'?`<button class="${f.view==='front'?'on':''}" onclick="f.view='front';f.q='';go('shop')">Витрина</button><button class="${f.view==='trend'?'on':''}" onclick="f.view='trend';f.q='';go('shop')">Trending</button><input id="q" placeholder="Поиск, затем Enter" value="${esc(f.q)}">`
- :`<input id="q" placeholder="Поиск" value="${esc(f.q)}"><select id="tag">${o({'':'Все жанры',...tags},f.tag)}</select><select id="mode">${o({'':'Любой режим',2:'Одиночная',1:'Мультиплеер',9:'Кооператив'},f.mode)}</select><select id="sort">${o({recent:'Недавние',online:'По онлайну',hours:'По часам',name:'По названию'},f.sort)}</select>`;
+ :`${tab==='lib'?`<select id="show">${o({'':'Все игры',inst:'Установленные',fav:'Избранные',new:'Не запускал'},f.show)}</select><button onclick="f.table=!f.table;localStorage.setItem('table',f.table?1:'');filters();draw()">${f.table?'Плитки':'Таблица'}</button><button onclick="lucky()">Случайная игра</button>`:''}<input id="q" placeholder="Поиск" value="${esc(f.q)}"><select id="tag">${o({'':'Все жанры',...tags},f.tag)}</select><select id="mode">${o({'':'Любой режим',2:'Одиночная',1:'Мультиплеер',9:'Кооператив'},f.mode)}</select><select id="sort">${o({recent:'Недавние',online:'По онлайну',hours:'По часам',name:'По названию'},f.sort)}</select>`;
  $('q').oninput=e=>{f.q=e.target.value;if(tab!=='shop')draw()};
  $('q').onkeydown=e=>{if(e.key==='Enter'&&tab==='shop')go('shop')};
- for(const k of['tag','mode','sort'])if($(k))$(k).onchange=e=>{f[k]=e.target.value;draw()}}
+ for(const k of['tag','mode','sort','show'])if($(k))$(k).onchange=e=>{f[k]=e.target.value;draw()}}
 
 function draw(){
  if(page)return;
- let v=list.filter(g=>(tab==='shop'||name(g).toLowerCase().includes(f.q.toLowerCase()))&&(!f.tag||M(g.id).tags?.includes(+f.tag))&&(!f.mode||M(g.id).cats?.includes(+f.mode)));
- if(tab!=='shop')v.sort({online:(a,b)=>on(b)-on(a),recent:(a,b)=>(b.last||0)-(a.last||0),hours:(a,b)=>(b.hours||0)-(a.hours||0),name:(a,b)=>name(a).localeCompare(name(b))}[f.sort]);
+ let v=list.filter(g=>(tab==='shop'||name(g).toLowerCase().includes(f.q.toLowerCase()))&&(tab!=='lib'||!f.show||shows[f.show](g))&&(!f.tag||M(g.id).tags?.includes(+f.tag))&&(!f.mode||M(g.id).cats?.includes(+f.mode)));
+ if(tab!=='shop')v.sort({online:(a,b)=>on(b)-on(a),recent:(a,b)=>(b.last||0)-(a.last||0),hours:(a,b)=>(b.hours||0)-(a.hours||0),name:(a,b)=>name(a).localeCompare(name(b)),size:(a,b)=>(pc[b.id]?.size||0)-(pc[a.id]?.size||0)}[f.sort]);
  const chosen=v[0];
  let body;
- if(tab==='lib')body=`<div class="grid">${v.map(g=>tile(g)).join('')}</div>`;
+ if(tab==='lib')body=f.table?table(v):`<div class="grid">${v.map(g=>tile(g)).join('')}</div>`;
  else if(tab==='top'||f.view==='trend')body=v.map((g,i)=>`<button class="row" onclick="pick(${g.id})"><span class="mute">${i+1}</span><span>${img(M(g.id).header)}</span><span>${esc(name(g))}</span><span class="num">${tab==='top'?num(on(g))+' в игре':esc(g.why)}</span></button>`).join('');
  else body=shelves.map(([t,l])=>`<h3>${t}</h3><div class="shelf">${l.filter(g=>meta[g.id]).map(g=>tile(g,1)).join('')}</div>`).join('');
  const sum=tab==='lib'?`<div class="stats">${stat('Игр в библиотеке',list.length)}${stat('Часов сыграно',num(list.reduce((s,g)=>s+g.hours,0)))}${stat('Ещё не запускал',list.filter(g=>!g.hours).length)}</div>`:'';
@@ -118,12 +125,12 @@ function draw(){
 
 async function go(t){
  localStorage.setItem('tab',t);
- if(t!==tab){f.q=f.tag=f.mode='';f.sort=t==='top'?'online':'recent'}
+ if(t!==tab){f.q=f.tag=f.mode=f.show='';f.sort=t==='top'?'online':'recent'}
  tab=t;page=0;hls?.destroy();$('back').style.backgroundImage='';const me=++run;
- $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button class="${k===t?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
- if(t==='purse')return wallet();if(t==='dl'){$('bar').innerHTML='';return downloads()}filters();$('view').textContent='Загружаю…';
+ $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button class="${k===t?'on':''}" onclick="go('${k}')">${v}</button>`).join('')+'<button onclick="openPal()">Поиск <small>Ctrl+K</small></button>';
+ if(t==='purse')return wallet();if(t==='me'){$('bar').innerHTML='';$('view').textContent='Загружаю…';return myPage()}if(t==='friends'||t==='news'){$('bar').innerHTML='';$('view').textContent='Загружаю…';return t==='news'?feed():people()}if(t==='dl'){$('bar').innerHTML='';return downloads()}filters();$('view').textContent='Загружаю…';
  try{let l,s=[];
-  if(t==='lib')l=(await api('/api/library')).map(g=>({id:g.appid,name:g.name,hours:Math.round(g.playtime_forever/60),last:g.rtime_last_played,recent:Math.round((g.playtime_2weeks||0)/60)}));
+  if(t==='lib')l=await mine();
   if(t==='lib')owned=Object.fromEntries(l.map(g=>[g.id,g]));
   else if(t==='top')l=(await api('/api/charts')).map(g=>({id:g.appid,online:g.concurrent_in_game}));
   else{const d=await api('/api/store?q='+encodeURIComponent(f.q));
@@ -133,7 +140,7 @@ async function go(t){
      const items=(d[k]?.items||[]).map(x=>({id:x.id,name:x.name}));s.push([title,items]);
      items.forEach((x,i)=>{const g=all[x.id]??={...x,score:0,why:[]};g.score+=Math.max(5,w-i*3);if(!g.why.includes(why))g.why.push(why)})}
     l=Object.values(all).sort((a,b)=>b.score-a.score);l.forEach(g=>g.why=g.why.join(', '))}}
-  await load(l.map(g=>g.id),1);
+  await load(l.map(g=>g.id),1).catch(e=>{if(t!=='lib')throw e});
   if(me!==run)return;
   list=t==='shop'?l.filter(g=>meta[g.id]):l;shelves=s;draw();
   if(t==='lib')setTimeout(async function more(){if(me!==run)return;await load(list.map(g=>g.id),1);if(me!==run)return;
@@ -167,7 +174,46 @@ async function purse(){balance=(await api('/api/wallet')).balance;
  if($('money'))$('money').textContent=balance||'—';
  $('wallet').innerHTML=`<small>Кошелёк Steam</small><strong>${esc(balance||'—')}</strong><button class="link" onclick="act('refresh')">Обновить</button><button class="link" onclick="act('funds')">Пополнить</button><br><button class="link" onclick="post({logout:1}).then(()=>location.reload())">Выйти</button>`}
 
+const mine=async()=>{const l=(await api('/api/library')).map(g=>({id:g.appid,name:g.name,hours:Math.round(g.playtime_forever/60),last:g.rtime_last_played,recent:Math.round((g.playtime_2weeks||0)/60)}));owned=Object.fromEntries(l.map(g=>[g.id,g]));return l};
+const fav=new Set(JSON.parse(localStorage.getItem('fav')||'[]'));
+function star(id,b){fav.has(id)?fav.delete(id):fav.add(id);localStorage.setItem('fav',JSON.stringify([...fav]));b.textContent=fav.has(id)?'★ В избранном':'☆ В избранное'}
+const shows={inst:g=>pc[g.id]?.installed,fav:g=>fav.has(g.id),new:g=>!g.hours};
+f.table=!!localStorage.getItem('table');
+function table(v){const head=[['name','Игра'],['hours','Часов'],['recent','Последний запуск'],['size','На диске']];
+ return `<div class="tr">${head.map(([k,t])=>`<button onclick="f.sort='${k}';filters();draw()">${t}${f.sort===k?' ↓':''}</button>`).join('')}</div>`+v.map(g=>`<button class="tr" onclick="pick(${g.id})"><span>${fav.has(g.id)?'★ ':''}${esc(name(g))}</span><span>${g.hours}</span><span>${g.last?day(g.last):'никогда'}</span><span>${pc[g.id]?.size?gb(pc[g.id].size):''}</span></button>`).join('')}
+function lucky(){const l=list.filter(g=>!f.show||shows[f.show](g));if(l.length)pick(l[Math.random()*l.length|0].id)}
+let timer;
+function openPal(){$('pal').showModal();$('pq').value='';hits();$('pq').focus()}
+function hits(extra=[]){const q=$('pq').value.toLowerCase(),own=Object.values(owned).filter(g=>name(g).toLowerCase().includes(q)).slice(0,8);
+ $('hits').innerHTML=[...own.map(g=>[g.id,name(g),'в библиотеке']),...extra.filter(x=>!owned[x.id]).slice(0,6).map(x=>[x.id,x.name,'магазин'])].map(([id,n,w])=>`<button class="hit" onclick="jump(${id})"><span>${esc(n)}</span><small>${w}</small></button>`).join('')}
+async function jump(id){$('pal').close();await load([id]).catch(()=>{});pick(id)}
+$('pq').oninput=()=>{hits();clearTimeout(timer);const q=$('pq').value;if(q.length>1)timer=setTimeout(async()=>{const d=await api('/api/store?q='+encodeURIComponent(q)).catch(()=>null);if(d&&q===$('pq').value)hits(d.items)},300)};
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();openPal()}
+ if(!$('pal').open)return;const b=[...$('hits').children],i=b.indexOf(document.activeElement);
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();(b[i+(e.key==='ArrowDown'?1:-1)]||$('pq')).focus()}
+ if(e.key==='Enter'&&i<0)b[0]?.click()});
+async function people(){let l;try{l=await api('/api/friends')}catch(e){if(tab==='friends'&&!page)$('view').textContent=e.message;return}
+ if(tab!=='friends'||page)return;
+ const rank=p=>p.gameextrainfo?0:p.personastate?1:2;l.sort((a,b)=>rank(a)-rank(b)||a.personaname.localeCompare(b.personaname));
+ $('view').innerHTML=`<div class="facts">${fact('друзей',l.length)}${fact('в сети',l.filter(p=>rank(p)<2).length)}${fact('играют',l.filter(p=>!rank(p)).length)}</div><p><button class="primary" onclick="act('chat')">Открыть чат</button></p>`+l.map(p=>`<div class="item friend"><div>${img(p.avatarmedium)}</div><div><b>${esc(p.personaname)}</b><small class="${rank(p)<2?'num':'mute'}">${p.gameextrainfo?'Играет в '+esc(p.gameextrainfo):p.personastate?'В сети':'Не в сети'}</small></div><div>${+p.gameid&&+p.gameid<1e9?`<button onclick="jump(${+p.gameid})">Что за игра</button>`:''}</div></div>`).join('')}
+setInterval(()=>{if(tab==='friends'&&!page)people()},30000);
+async function feed(){try{const l=Object.values(owned).length?Object.values(owned):await mine();
+  const top=[...l].sort((a,b)=>(b.last||0)-(a.last||0)).slice(0,12),n=await api('/api/news?ids='+top.map(g=>g.id));
+  if(tab!=='news'||page)return;
+  $('view').innerHTML='<h3>Новости недавно запущенных игр</h3>'+(n.map(x=>`<div class="review"><small>${esc(owned[x.appid]?.name)}, ${day(x.date)}</small><p><a target="_blank" href="${/^https:/.test(x.url)?esc(x.url):'#'}">${esc(x.title)}</a></p><p class="mute">${esc(x.contents.replace(/<[^>]*>|\[[^\]]*\]|\{STEAM_CLAN[^\s]*|https?:\S+/g,' '))}</p></div>`).join('')||'<p class="mute">Новостей пока нет.</p>')}
+ catch(e){if(tab==='news'&&!page)$('view').textContent=e.message}}
+async function myPage(){let p,l;try{[p,l]=await Promise.all([api('/api/profile'),mine()])}catch(e){if(tab==='me'&&!page)$('view').textContent=e.message;return}
+ if(tab!=='me'||page)return;
+ const b=p.badges||{},need=b.player_xp_needed_to_level_up,span=(b.player_xp-b.player_xp_needed_current_level)+need,pct=span?100*(1-need/span):0;
+ const hours=l.reduce((s,g)=>s+g.hours,0),played=l.filter(g=>g.hours).length;
+ const bars=(items,key)=>{const max=Math.max(1,...items.map(g=>g[key]));return items.map(g=>`<button class="bar" onclick="jump(${g.id})"><span>${esc(g.name)}</span><small>${num(g[key])} ч</small><i style="width:${100*g[key]/max}%"></i></button>`).join('')||'<p class="mute">Пока пусто.</p>'};
+ const top=k=>l.filter(g=>g[k]).sort((a,c)=>c[k]-a[k]).slice(0,10);
+ const ban=p.bans?(p.bans.VACBanned||p.bans.NumberOfGameBans?'есть':'нет'):'нет данных';
+ $('view').innerHTML=`<div class="who">${img(p.avatarfull)}<div><h2>${esc(p.personaname)}</h2><p class="mute">${p.timecreated?'В Steam с '+day(p.timecreated):''}${p.loccountrycode?', '+esc(p.loccountrycode):''}</p></div>${b.player_level!=null?`<div class="level" style="--p:${pct}%" title="До следующего уровня: ${need} XP"><b>${b.player_level}</b></div>`:''}</div>
+ <div class="facts">${fact('игр',l.length)}${fact('часов всего',num(hours))}${fact('запускал',l.length?Math.round(100*played/l.length)+'%':'0%')}${fact('опыт',b.player_xp!=null?num(b.player_xp):'нет данных')}${fact('значков',b.badges?.length??'нет данных')}${fact('блокировки',ban)}</div>
+ <p>${[['profile','Открыть профиль'],['edit','Редактировать'],['inventory','Инвентарь'],['wishlist','Список желаемого']].map(([k,t])=>`<button onclick="act('${k}')">${t}</button>`).join(' ')}</p>
+ <div class="cols"><div>${panel('Больше всего часов',bars(top('hours'),'hours'))}</div><div>${panel('За последние две недели',bars(top('recent'),'recent'))}</div></div>`}
 api('/api/me').then(m=>{
- if(m.login&&m.key){purse();setInterval(purse,3000);const t=localStorage.getItem('tab');return go(tabs[t]?t:'lib')}
+ if(m.login&&m.key){mine().catch(()=>{});purse();setInterval(purse,3000);const t=localStorage.getItem('tab');return go(tabs[t]?t:'lib')}
  $('view').innerHTML=`<div id="gate">${!m.login?'<h2>Вход</h2><p>Откроется официальная страница Steam.</p><a class="btn" href="/login">Войти через Steam</a>':'<h2>Ключ Web API</h2><p>Получи его на <a href="https://steamcommunity.com/dev/apikey" target="_blank">странице Steam</a> (домен: localhost) и вставь сюда. Никому его не показывай.</p><input id="key" type="password" placeholder="Ключ"><button onclick="post({key:$(\'key\').value}).then(()=>location.reload())">Сохранить</button>'}</div>`});
 </script></html>

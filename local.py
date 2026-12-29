@@ -98,8 +98,14 @@ def stop():
             return
     raise RuntimeError("Steam не закрылся. Закрой его в трее и повтори.")
 
-def play(a):
-    steam("-silent", "-applaunch", a)
+def play(a, args=""):
+    steam("-silent", "-applaunch", a, *args.split())
+
+def open_folder(a):
+    g = games().get(a)
+    if not g or not os.path.isdir(g["path"]):
+        raise RuntimeError("Папка игры не найдена.")
+    os.startfile(g["path"])
 
 def install(a, name):
     if a in games():
